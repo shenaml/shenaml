@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notion Text Formatter</title>
+    <!-- Bootstrap for styling -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- KaTeX for rendering previews -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        body { background-color: #f8f9fa; padding: 20px; }
+        .container { max-width: 800px; margin: auto; }
+        .preview { border: 1px solid #ddd; padding: 10px; background: white; min-height: 50px; font-size: 16px; }
+        .form-group { margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center mb-4">Notion Text Formatter</h1>
+        <p class="text-muted text-center">Generate KaTeX expressions for custom text formatting in Notion. Preview and copy the code to paste inline (e.g., $$code$$). Background colors now wrap the colored text, with fonts applied to the entire background box for better compatibility.</p>
+        
+        <form id="formatterForm">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="textInput">Text to Format:</label>
+                        <input type="text" id="textInput" class="form-control" placeholder="Enter your text here" value="Your custom text">
+                    </div>
+                    <div class="form-group">
+                        <label for="fontSelect">Font Style:</label>
+                        <select id="fontSelect" class="form-select">
+                            <option value="">None</option>
+                            <option value="mathtt">Typewriter</option>
+                            <option value="mathsf">Sans Serif</option>
+                            <option value="mathbb">Chalkboard</option>
+                            <option value="mathrm">Roman</option>
+                            <option value="mathcal">Caligraphic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="sizeSelect">Text Size:</label>
+                        <select id="sizeSelect" class="form-select">
+                            <option value="">Normal</option>
+                            <option value="tiny">Tiny</option>
+                            <option value="scriptsize">Script Size</option>
+                            <option value="footnotesize">Footnotesize</option>
+                            <option value="small">Small</option>
+                            <option value="large">Large</option>
+                            <option value="Large">Larger</option>
+                            <option value="LARGE">Even Larger</option>
+                            <option value="huge">Huge</option>
+                            <option value="Huge">Huger</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="textColor">Text Color (Predefined or Hex):</label>
+                        <input type="text" id="textColor" class="form-control" placeholder="e.g., red or #cb345a" value="red">
+                    </div>
+                    <div class="form-group">
+                        <label for="bgColor">Background Color (Predefined or Hex):</label>
+                        <input type="text" id="bgColor" class="form-control" placeholder="e.g., aquamarine or #cb345a">
+                    </div>
+                    <div class="form-group">
+                        <label for="decorationSelect">Decoration:</label>
+                        <select id="decorationSelect" class="form-select">
+                            <option value="">None</option>
+                            <option value="underline">Underline</option>
+                            <option value="overline">Overline</option>
+                            <option value="sout">Strikethrough</option>
+                            <option value="utilde">Swooshy Underline</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <div class="mt-4">
+            <h5>Live Preview:</h5>
+            <div id="preview" class="preview"></div>
+        </div>
+        
+        <div class="mt-4">
+            <h5>Generated KaTeX Code:</h5>
+            <textarea id="katexOutput" class="form-control" rows="3" readonly></textarea>
+            <button id="copyBtn" class="btn btn-primary mt-2">Copy to Clipboard</button>
+        </div>
+    </div>
+    
+    <script>
+        // Function to generate KaTeX expression
+        function generateKatex() {
+            const text = document.getElementById('textInput').value.replace(/ /g, '~'); // Replace spaces with ~
+            const font = document.getElementById('fontSelect').value;
+            const size = document.getElementById('sizeSelect').value;
+            const textColor = document.getElementById('textColor').value.trim();
+            const bgColor = document.getElementById('bgColor').value.trim();
+            const decoration = document.getElementById('decorationSelect').value;
+            
+            let expression = text;
+            
+            // Apply text color (innermost, around the text)
+            if (textColor) {
+                expression = `\\color{${textColor}}{${expression}}`;
+            }
+            
+            // Apply background color (wraps the colored text)
+            if (bgColor) {
+                expression = `\\colorbox{${bgColor}}{${expression}}`;
+            }
+            
+            // Apply font (wraps the background box)
+            if (font) {
+                expression = `\\${font}{${expression}}`;
+            }
+            
+            // Apply size (wraps the font/background)
+            if (size) {
+                expression = `\\${size}{${expression}}`;
+            }
+            
+            // Apply decorations (outermost)
+            if (decoration) {
+                expression = `\\${decoration}{${expression}}`;
+            }
+            
+            return expression;
+        }
+        
+        // Function to update preview and output
+        function updatePreview() {
+            const katexCode = generateKatex();
+            document.getElementById('katexOutput').value = katexCode;
+            
+            // Render preview using KaTeX
+            const previewElement = document.getElementById('preview');
+            try {
+                katex.render(katexCode, previewElement, { throwOnError: false });
+            } catch (e) {
+                previewElement.innerHTML = 'Error rendering preview.';
+            }
+        }
+        
+        // Event listeners for real-time updates
+        document.querySelectorAll('#formatterForm input, #formatterForm select').forEach(el => {
+            el.addEventListener('input', updatePreview);
+            el.addEventListener('change', updatePreview);
+        });
+        
+        // Copy to clipboard
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const output = document.getElementById('katexOutput');
+            output.select();
+            document.execCommand('copy');
+            alert('Copied to clipboard!');
+        });
+        
+        // Initial render
+        updatePreview();
+    </script>
+</body>
+</html>
